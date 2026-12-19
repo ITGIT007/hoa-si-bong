@@ -484,7 +484,7 @@ const SHAPES = {
   rect: [[0, 0], [2, 0], [2, 1], [0, 1]],
   btri: [[0, 0], [2, 0], [0, 2]]
 };
-const WOOD = ['#c8955a', '#a5683f', '#d9b07a', '#8d5a34', '#b98250', '#9c6b45', '#d0a06a'];
+const WOOD = ['#ef5350', '#42a5f5', '#66bb6a', '#ffca28', '#ab47bc', '#ff8a65', '#26c6da'];
 const LEVELS = [
   { name: 'Ngôi nhà', w: 4, h: 4, sol: [['btri', 0, 0, 2], ['btri', 2, 0, 3], ['rect', 0, 2, 0], ['rect', 2, 2, 0], ['sq', 0, 3, 0], ['sq', 1, 3, 0], ['sq', 3, 3, 0]] },
   { name: 'Cây thông', w: 4, h: 4, sol: [['tri', 1, 0, 2], ['tri', 2, 0, 3], ['btri', 0, 1, 2], ['btri', 2, 1, 3], ['rect', 1, 3, 0]] },
@@ -528,42 +528,56 @@ function updHud() { const placed = pieces.filter(p => p.gx != null).length; setH
 function layout() {
   if (!lv) return; const land = W > H * 1.05, top = 70 * U;
   if (land) { const bw = W * 0.58, bh = H - top - 30 * U; C = Math.floor(Math.min(bw / (lv.w + 2), bh / (lv.h + 2), 110 * U)); BX = Math.round(20 * U + (bw - lv.w * C) / 2); BY = Math.round(top + (bh - lv.h * C) / 2); GAME.tray = { x: W * 0.62, y: top, w: W * 0.36, h: H - top - 20 * U }; }
-  else { const bh = H * 0.5; C = Math.floor(Math.min((W - 40 * U) / (lv.w + 1.5), (bh - top) / (lv.h + 1.2), 100 * U)); BX = Math.round((W - lv.w * C) / 2); BY = Math.round(top + (bh - top - lv.h * C) / 2 + 10 * U); GAME.tray = { x: 10 * U, y: bh + 10 * U, w: W - 20 * U, h: H - bh - 20 * U }; }
+  else { const bh = H * 0.6, top = hudBottom() + 8; C = Math.floor(Math.min((W - 30) / (lv.w + 1.3), (bh - top) / (lv.h + 1.2), 100 * Math.max(U, 0.7))); BX = Math.round((W - lv.w * C) / 2); BY = Math.round(top + (bh - top - lv.h * C) / 2 + 10 * U); GAME.tray = { x: 10 * U, y: bh + 10 * U, w: W - 20 * U, h: H - bh - 20 * U }; }
   bgCv = null; for (const p of pieces) if (p.gx != null) { p.x = BX + p.gx * C; p.y = BY + p.gy * C; }
 }
-function scatter() { const T = GAME.tray, n = pieces.length, cols = Math.max(2, Math.round(Math.sqrt(n * T.w / T.h))), rows = Math.ceil(n / cols); pieces.forEach((p, k) => { if (p.gx != null) return; const cx = k % cols, cy = Math.floor(k / cols); const [bw, bh] = bbox(polyOf(p.type, p.r)); p.x = T.x + (cx + 0.5) * T.w / cols - bw * C * 0.45; p.y = T.y + (cy + 0.5) * T.h / rows - bh * C * 0.45; }); }
+function scatter() { if (packTray()) return; scatterOld(); }
+function packTray() { // xếp mảnh theo hàng trong khay, không chồng lên nhau
+  const T = GAME.tray, gap = C * 0.3, free = pieces.filter(p => p.gx == null).sort((a, b) => bbox(polyOf(b.type, b.r))[1] - bbox(polyOf(a.type, a.r))[1]); const rows = []; let row = null;
+  for (const p of free) { const [bw, bh] = bbox(polyOf(p.type, p.r)), w = bw * C, h = bh * C; if (!row || row.w + gap + w > T.w - gap * 2) { row = { items: [], w: -gap, h: 0 }; rows.push(row); } row.items.push([p, w, h]); row.w += gap + w; row.h = Math.max(row.h, h); }
+  const tot = rows.reduce((a, r) => a + r.h, 0) + gap * (rows.length - 1); if (tot > T.h - 12 - gap) return false;
+  let y = T.y + (T.h - 7 - tot) / 2; for (const r of rows) { let x = T.x + (T.w - r.w) / 2; for (const [p, w, h] of r.items) { p.x = x; p.y = y + (r.h - h) / 2; x += w + gap; } y += r.h + gap; } return true;
+}
+function scatterOld() { const T = GAME.tray, n = pieces.length, cols = Math.max(2, Math.round(Math.sqrt(n * T.w / T.h))), rows = Math.ceil(n / cols); pieces.forEach((p, k) => { if (p.gx != null) return; const cx = k % cols, cy = Math.floor(k / cols); const [bw, bh] = bbox(polyOf(p.type, p.r)); p.x = T.x + (cx + 0.5) * T.w / cols - bw * C * 0.45; p.y = T.y + (cy + 0.5) * T.h / rows - bh * C * 0.45; }); }
 
 /* ---------------- vẽ ---------------- */
+const INK = '#2a1d33', CREAM = '#fff6df';
 function drawBg(c) {
   if (!bgCv || bgCv.width !== Math.round(W * DPR)) { bgCv = mkCanvas(W * DPR, H * DPR); const g = bgCv.getContext('2d'); g.scale(DPR, DPR);
-    const wall = g.createRadialGradient(W * 0.5, H * 0.35, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.8); wall.addColorStop(0, '#4a3020'); wall.addColorStop(1, '#140b05'); g.fillStyle = wall; g.fillRect(0, 0, W, H); g.globalAlpha = 0.3; g.drawImage(noiseTex(W, H, '#3a2414', 20, 6, 30), 0, 0); g.globalAlpha = 1;
-    if (lv) { // khung tre + màn giấy dó
-      const pad = C * 0.7, x = BX - pad, y = BY - pad, w = lv.w * C + pad * 2, h = lv.h * C + pad * 2;
-      g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x + 8, y + 12, w, h);
-      const paper = g.createRadialGradient(x + w * 0.5, y + h * 0.55, 10, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.7); paper.addColorStop(0, '#fff3d6'); paper.addColorStop(0.6, '#f1d9a8'); paper.addColorStop(1, '#c9a66b'); g.fillStyle = paper; g.fillRect(x, y, w, h);
-      g.globalAlpha = 0.35; g.drawImage(noiseTex(w, h, '#e8cf9c', 26, 9, 40), x, y); g.globalAlpha = 1; g.strokeStyle = 'rgba(150,110,60,0.15)'; g.lineWidth = 1; const R = mulberry(4); for (let i = 0; i < 60; i++) { const sx = x + R() * w, sy = y + R() * h; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + (R() - 0.5) * 30, sy + (R() - 0.5) * 10, sx + (R() - 0.5) * 50, sy + (R() - 0.5) * 20); g.stroke(); }
-      for (const [x0, y0, x1, y1] of [[x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]]) { const bg = g.createLinearGradient(x0 - 8, y0 - 8, x0 + 8, y0 + 8); bg.addColorStop(0, '#b8a058'); bg.addColorStop(0.5, '#e3cf85'); bg.addColorStop(1, '#8c7638'); g.strokeStyle = bg; g.lineWidth = 12; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
-      g.fillStyle = '#6b5a2a'; for (let k = 0.2; k < 1; k += 0.3) { g.fillRect(x + w * k - 2, y - 6, 4, 12); g.fillRect(x + w * k - 2, y + h - 6, 4, 12); }
-      // khay đựng mảnh
-      const T = GAME.tray; const wood = g.createPattern(noiseTex(256, 64, '#5a3a20', 26, 14, 8), 'repeat'); g.fillStyle = 'rgba(0,0,0,0.4)'; roundRect(g, T.x + 6, T.y + 8, T.w, T.h, 14); g.fill(); g.fillStyle = wood; roundRect(g, T.x, T.y, T.w, T.h, 14); g.fill(); g.strokeStyle = 'rgba(255,220,160,0.15)'; g.lineWidth = 2; g.stroke();
+    // tường sân khấu tím đêm, rèm đỏ hai bên, sao giấy
+    const wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#4b3a78'); wall.addColorStop(1, '#2e2452'); g.fillStyle = wall; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,0.07)'; const st = Math.max(24, 30 * U); for (let y = 0; y < H; y += st) for (let x = ((y / st) % 2) * st / 2; x < W; x += st) { g.beginPath(); g.arc(x, y, Math.max(2, 2.4 * U), 0, TAU); g.fill(); }
+    const R0 = mulberry(9); g.lineJoin = 'round'; for (let i = 0; i < 9; i++) { const x = R0() * W, y = R0() * H * 0.9, r = (6 + R0() * 6) * Math.max(U, 0.7); g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = '#ffd54f'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
+    if (lv) { // khung gỗ sơn son + màn giấy dó
+      const pad = C * 0.7, x = BX - pad, y = BY - pad, w = lv.w * C + pad * 2, h = lv.h * C + pad * 2, fr = Math.max(10, C * 0.16);
+      g.fillStyle = INK; roundRect(g, x - fr, y - fr + 7, w + fr * 2, h + fr * 2, fr); g.fill();
+      g.fillStyle = '#c62828'; roundRect(g, x - fr, y - fr, w + fr * 2, h + fr * 2, fr); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.22)'; roundRect(g, x - fr + 4, y - fr + 3, w + fr * 2 - 8, fr * 0.35, fr * 0.2); g.fill();
+      g.fillStyle = '#ffca28'; for (const [kx, ky] of [[x - fr / 2, y - fr / 2], [x + w + fr / 2, y - fr / 2], [x - fr / 2, y + h + fr / 2], [x + w + fr / 2, y + h + fr / 2]]) { g.beginPath(); g.arc(kx, ky, fr * 0.38, 0, TAU); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
+      const paper = g.createRadialGradient(x + w * 0.5, y + h * 0.55, 10, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.7); paper.addColorStop(0, '#fffaea'); paper.addColorStop(1, '#f6e3b8'); g.fillStyle = paper; g.fillRect(x, y, w, h);
+      g.strokeStyle = 'rgba(150,110,60,0.13)'; g.lineWidth = 1; const R = mulberry(4); for (let i = 0; i < 50; i++) { const sx = x + R() * w, sy = y + R() * h; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + (R() - 0.5) * 30, sy + (R() - 0.5) * 10, sx + (R() - 0.5) * 50, sy + (R() - 0.5) * 20); g.stroke(); }
+      // lưới mờ giúp canh ô
+      g.strokeStyle = 'rgba(42,29,51,0.08)'; g.lineWidth = 1; for (let k = 0; k <= lv.w; k++) { g.beginPath(); g.moveTo(BX + k * C, BY); g.lineTo(BX + k * C, BY + lv.h * C); g.stroke(); } for (let k = 0; k <= lv.h; k++) { g.beginPath(); g.moveTo(BX, BY + k * C); g.lineTo(BX + lv.w * C, BY + k * C); g.stroke(); }
+      g.lineWidth = 3; g.strokeStyle = INK; g.strokeRect(x, y, w, h);
+      // khay đựng mảnh: tấm gỗ sáng viền đậm
+      const T = GAME.tray; g.fillStyle = INK; roundRect(g, T.x, T.y + 7, T.w, T.h - 7, 16); g.fill(); g.fillStyle = '#f0c987'; roundRect(g, T.x, T.y, T.w, T.h - 7, 16); g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke();
+      g.strokeStyle = 'rgba(140,90,40,0.25)'; g.lineWidth = 2; for (let yy = T.y + 18; yy < T.y + T.h - 14; yy += 22) { g.beginPath(); g.moveTo(T.x + 10, yy); g.bezierCurveTo(T.x + T.w * 0.3, yy + 4, T.x + T.w * 0.7, yy - 4, T.x + T.w - 10, yy); g.stroke(); }
     } }
   c.drawImage(bgCv, 0, 0, W, H);
 }
 function piecePath(c, p, x, y, s) { const poly = polyOf(p.type, p.r); c.beginPath(); poly.forEach(([px, py], i) => i ? c.lineTo(x + px * s, y + py * s) : c.moveTo(x + px * s, y + py * s)); c.closePath(); }
 function drawPiece(c, p, t) {
-  const lift = p.lift, sx = 6 + lift * 14, sy = 8 + lift * 18; c.save();
-  // bóng đổ (đặc, mờ biên) – trên màn giấy là bóng chính
-  c.filter = `blur(${2 + lift * 4}px)`; c.fillStyle = `rgba(25,12,4,${p.gx != null ? 0.85 : 0.45})`; piecePath(c, p, p.x + (p.gx != null ? 0 : sx), p.y + (p.gx != null ? 0 : sy), C); c.fill(); c.filter = 'none';
-  if (p.gx != null && !p.lift) { c.restore(); return; } // đã gắn: chỉ thấy bóng
-  // gỗ thật
-  const [bw, bh] = bbox(polyOf(p.type, p.r)), g = c.createLinearGradient(p.x, p.y, p.x + bw * C, p.y + bh * C); g.addColorStop(0, shadeHex(p.col, 0.25)); g.addColorStop(0.5, p.col); g.addColorStop(1, shadeHex(p.col, -0.3));
-  piecePath(c, p, p.x - lift * 4, p.y - lift * 6, C); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.strokeStyle = 'rgba(70,35,10,0.3)'; c.lineWidth = 1.2; const R = mulberry(p.k * 13 + 1); for (let i = 0; i < 9; i++) { const yy = p.y + R() * bh * C; c.beginPath(); c.moveTo(p.x - 10, yy); c.bezierCurveTo(p.x + bw * C * 0.3, yy + (R() - 0.5) * 10, p.x + bw * C * 0.7, yy + (R() - 0.5) * 10, p.x + bw * C + 10, yy + (R() - 0.5) * 6); c.stroke(); } c.restore();
-  piecePath(c, p, p.x - lift * 4, p.y - lift * 6, C); c.strokeStyle = 'rgba(255,230,190,0.35)'; c.lineWidth = 2; c.stroke(); c.strokeStyle = 'rgba(40,20,5,0.5)'; c.lineWidth = 1; c.stroke();
+  const lift = p.lift, placed = p.gx != null; c.save();
+  if (placed && !lift) { piecePath(c, p, p.x, p.y, C); c.fillStyle = '#3a2a4a'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); c.restore(); return; } // đã gắn: bóng đen sắc nét
+  const ox = 4 + lift * 6, oy = 6 + lift * 10; piecePath(c, p, p.x - lift * 4 + ox, p.y - lift * 6 + oy, C); c.fillStyle = 'rgba(42,29,51,0.35)'; c.fill();
+  const [bw, bh] = bbox(polyOf(p.type, p.r)), x = p.x - lift * 4, y = p.y - lift * 6, g = c.createLinearGradient(x, y, x, y + bh * C); g.addColorStop(0, shadeHex(p.col, 0.18)); g.addColorStop(1, shadeHex(p.col, -0.08));
+  piecePath(c, p, x, y, C); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.strokeStyle = 'rgba(70,35,10,0.22)'; c.lineWidth = 1.5; const R = mulberry(p.k * 13 + 1); for (let i = 0; i < 6; i++) { const yy = y + R() * bh * C; c.beginPath(); c.moveTo(x - 10, yy); c.bezierCurveTo(x + bw * C * 0.3, yy + (R() - 0.5) * 10, x + bw * C * 0.7, yy + (R() - 0.5) * 10, x + bw * C + 10, yy + (R() - 0.5) * 6); c.stroke(); } c.restore();
+  piecePath(c, p, x, y, C); c.lineJoin = 'round'; c.lineWidth = Math.max(2.5, C * 0.05); c.strokeStyle = INK; c.stroke();
   c.restore();
 }
 function drawTarget(c, t) {
   // hình mẫu: viền nét đứt + chấm mờ
-  c.save(); c.fillStyle = 'rgba(120,70,30,0.12)'; c.strokeStyle = 'rgba(110,60,20,0.55)'; c.setLineDash([6, 5]); c.lineWidth = 2;
+  c.save(); c.fillStyle = 'rgba(42,29,51,0.08)'; c.strokeStyle = 'rgba(42,29,51,0.7)'; c.setLineDash([Math.max(6, C * 0.1), Math.max(5, C * 0.08)]); c.lineWidth = Math.max(2.5, C * 0.045); c.lineCap = 'round';
   for (const [tp, x, y, r] of lv.sol) { const p = { type: tp, r }; piecePath(c, p, BX + x * C, BY + y * C, C); c.fill(); }
   // chỉ vẽ đường bao ngoài: vẽ nét từng tam giác con nằm ở biên
   c.beginPath(); for (const key of targetQ) { const [x, y, q] = key.split(',').map(Number), cx = BX + x * C, cy = BY + y * C, cxm = cx + C / 2, cym = cy + C / 2;
@@ -653,13 +667,13 @@ const GAME = {
     drawBg(c); if (!lv || app === 'menu') return;
     // ánh đèn dầu chập chờn trên giấy
     const pad = C * 0.7, x = BX - pad, y = BY - pad, w = lv.w * C + pad * 2, h = lv.h * C + pad * 2;
-    c.save(); c.globalCompositeOperation = 'multiply'; const lg = c.createRadialGradient(x + w * 0.5, y + h * 0.6, 10, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.75); lg.addColorStop(0, `rgba(255,${200 + flick * 40},${140 + flick * 50},1)`); lg.addColorStop(1, `rgba(${150 * flick},${90 * flick},40,1)`); c.fillStyle = lg; c.fillRect(x, y, w, h); c.restore();
+    c.save(); c.globalCompositeOperation = 'multiply'; const lg = c.createRadialGradient(x + w * 0.5, y + h * 0.6, 10, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.75); lg.addColorStop(0, `rgba(255,${200 + flick * 40},${140 + flick * 50},1)`); lg.addColorStop(1, `rgba(${215 * flick},${175 * flick},120,1)`); c.fillStyle = lg; c.fillRect(x, y, w, h); c.restore();
     if (state !== 'won' || revealT < 0.6) drawTarget(c, t);
     for (const p of pieces) if (p.gx != null && p !== (drag && drag.p)) drawPiece(c, p, t);
     if (state === 'won') { // bóng hình chuyển thành tranh màu
       const k = clamp(revealT / 1.4, 0, 1); c.save(); c.globalAlpha = k; const cols = ['#c62828', '#ef6c00', '#f9a825', '#2e7d32', '#1565c0', '#6a1b9a', '#00838f'];
-      lv.sol.forEach(([tp, gx, gy, r], i) => { const p = { type: tp, r }; piecePath(c, p, BX + gx * C, BY + gy * C, C); const g = c.createLinearGradient(BX + gx * C, BY + gy * C, BX + (gx + 2) * C, BY + (gy + 2) * C); g.addColorStop(0, shadeHex(cols[i % 7], 0.2)); g.addColorStop(1, shadeHex(cols[i % 7], -0.2)); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(60,20,0,0.6)'; c.lineWidth = 2; c.stroke(); });
-      c.restore(); c.globalAlpha = k; c.font = `900 ${30 * U}px "Segoe UI", sans-serif`; c.textAlign = 'center'; c.fillStyle = '#5d2c00'; c.fillText(lv.name.toUpperCase(), BX + lv.w * C / 2, BY + lv.h * C + pad * 0.55 + 10 * U); c.globalAlpha = 1; }
+      lv.sol.forEach(([tp, gx, gy, r], i) => { const p = { type: tp, r }; piecePath(c, p, BX + gx * C, BY + gy * C, C); const g = c.createLinearGradient(BX + gx * C, BY + gy * C, BX + (gx + 2) * C, BY + (gy + 2) * C); g.addColorStop(0, shadeHex(cols[i % 7], 0.2)); g.addColorStop(1, shadeHex(cols[i % 7], -0.2)); c.fillStyle = g; c.fill(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = Math.max(2.5, C * 0.05); c.stroke(); });
+      c.restore(); c.globalAlpha = k; c.font = `800 ${Math.max(20, 30 * U)}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.fillStyle = INK; c.fillText(lv.name.toUpperCase(), BX + lv.w * C / 2, BY + lv.h * C + pad * 0.55 + 10 * U); c.globalAlpha = 1; }
     for (const p of pieces) if (p.gx == null && p !== (drag && drag.p)) drawPiece(c, p, t);
     if (drag) drawPiece(c, drag.p, t);
     // ngọn đèn dầu
