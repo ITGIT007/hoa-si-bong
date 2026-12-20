@@ -2,17 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="13e0e712b6f2">
+<meta name="build" content="8625b5f94b1f">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2a1c12">
+<meta name="theme-color" content="#f48fb1">
 <title>Họa Sĩ Bóng Đổ – Ghép Hình Bóng</title>
 <meta name="description" content="Game trí tuệ sáng tạo: ghép các mảnh gỗ hình học sau màn giấy dưới ánh đèn dầu để bóng của chúng khớp hình ngôi nhà, con thuyền, con cá... Chơi bằng bàn tay (MediaPipe) hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
-  :root { --a:#ffcc80; --c1:#5a3a22; --c2:#2e1d10; --bd:#170e07; --pill:rgba(40,24,12,.8); }
+  :root { --a:#ffcc80; --c1:#d81b60; --c2:#ad1457; --bd:#560027; --pill:rgba(173,20,87,.88); }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#2a1c12; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#f48fb1; color:#fff; font-family:"Baloo 2","Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   #game { position:fixed; inset:0; display:block; touch-action:none; }
   .hidden { display:none !important; }
   #hud { position:fixed; left:0; right:0; top:0; padding:max(8px, env(safe-area-inset-top)) 10px 8px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; z-index:2; }
@@ -663,8 +663,8 @@ const INK = '#2a1d33', CREAM = '#fff6df';
 function drawBg(c) {
   if (!bgCv || bgCv.width !== Math.round(W * DPR)) { bgCv = mkCanvas(W * DPR, H * DPR); const g = bgCv.getContext('2d'); g.scale(DPR, DPR);
     // tường sân khấu tím đêm, rèm đỏ hai bên, sao giấy
-    const wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#4b3a78'); wall.addColorStop(1, '#2e2452'); g.fillStyle = wall; g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(255,255,255,0.07)'; const st = Math.max(24, 30 * U); for (let y = 0; y < H; y += st) for (let x = ((y / st) % 2) * st / 2; x < W; x += st) { g.beginPath(); g.arc(x, y, Math.max(2, 2.4 * U), 0, TAU); g.fill(); }
+    const wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#fce4ec'); wall.addColorStop(1, '#f8bbd0'); g.fillStyle = wall; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,0.6)'; const st = Math.max(24, 30 * U); for (let y = 0; y < H; y += st) for (let x = ((y / st) % 2) * st / 2; x < W; x += st) { g.beginPath(); g.arc(x, y, Math.max(2, 2.4 * U), 0, TAU); g.fill(); }
     const R0 = mulberry(9); g.lineJoin = 'round'; for (let i = 0; i < 9; i++) { const x = R0() * W, y = R0() * H * 0.9, r = (6 + R0() * 6) * Math.max(U, 0.7); g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = '#ffd54f'; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); }
     if (lv) { // khung gỗ sơn son + màn giấy dó
       const pad = C * 0.7, x = BX - pad, y = BY - pad, w = lv.w * C + pad * 2, h = lv.h * C + pad * 2, fr = Math.max(10, C * 0.16);
