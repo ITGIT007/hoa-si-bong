@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="36e1468497de">
+<meta name="build" content="aa0fcbd40871">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f48fb1">
 <title>Họa Sĩ Bóng Đổ – Ghép Hình Bóng</title>
@@ -664,7 +664,7 @@ function quadsOf(type, gx, gy, r) { const p = polyOf(type, r), [bw, bh] = bbox(p
 function loadLevel(i) {
   LV = i; lv = LEVELS[i]; targetQ = new Set(); for (const [t, x, y, r] of lv.sol) for (const q of quadsOf(t, x, y, r)) targetQ.add(q);
   pieces = lv.sol.map(([t], k) => ({ type: t, r: Math.floor(Math.random() * 4), gx: null, gy: null, x: 0, y: 0, col: WOOD[k % WOOD.length], lift: 0, k })); state = 'play'; rotN = 0; startT = performance.now(); glow = 0; revealT = 0;
-  layout(); scatter(); banner = { text: `Màn ${i + 1}: ${lv.name}`, sub: 'Ghép mảnh gỗ để bóng khớp hình mẫu', t: 0 }; updHud();
+  layout(); scatter(true); banner = { text: `Màn ${i + 1}: ${lv.name}`, sub: 'Ghép mảnh gỗ để bóng khớp hình mẫu', t: 0 }; updHud();
   if (i === 0) setTimeout(() => toast('💡 Kéo mảnh gỗ vào màn giấy. <b>Bấm nhanh</b> (hoặc chụm tay nhanh) vào mảnh để <b>xoay</b> 90°.', 6500), 500);
 }
 function updHud() { const placed = pieces.filter(p => p.gx != null).length; setHud(`<div class="pill">🏮 Màn <b>${LV + 1}</b></div><div class="pill">🧩 Đã ghép <b>${placed}/${pieces.length}</b></div><div class="pill">🔄 Xoay <b>${rotN}</b></div>`); }
@@ -674,9 +674,12 @@ function layout() {
   else { const bh = H * 0.6, top = hudBottom() + 8; C = Math.floor(Math.min((W - 30) / (lv.w + 1.3), (bh - top) / (lv.h + 1.2), 100 * Math.max(U, 0.7))); BX = Math.round((W - lv.w * C) / 2); BY = Math.round(top + (bh - top - lv.h * C) / 2 + 10 * U); GAME.tray = { x: 10 * U, y: bh + 10 * U, w: W - 20 * U, h: H - bh - 20 * U }; }
   bgCv = null; for (const p of pieces) if (p.gx != null) { p.x = BX + p.gx * C; p.y = BY + p.gy * C; }
 }
-function scatter() { if (packTray()) return; scatterOld(); }
-function packTray() { // xếp mảnh theo hàng trong khay, không chồng lên nhau
-  const T = GAME.tray, gap = C * 0.3, free = pieces.filter(p => p.gx == null).sort((a, b) => bbox(polyOf(b.type, b.r))[1] - bbox(polyOf(a.type, a.r))[1]); const rows = []; let row = null;
+function scatter(fresh) { // khay chật: thử khe hẹp hơn, rồi thử hướng xoay khác (chỉ khi mới mở màn)
+  for (let n = 0; n < (fresh ? 150 : 1); n++) { if (n) pieces.forEach(p => { p.r = Math.floor(Math.random() * 4); }); for (const g of [0.3, 0.16, 0.06]) if (packTray(g)) return; }
+  scatterOld(); const T = GAME.tray; for (const p of pieces) if (p.gx == null) { const [bw, bh] = bbox(polyOf(p.type, p.r)); p.x = Math.max(T.x + 4, Math.min(p.x, T.x + T.w - bw * C - 6)); p.y = Math.max(T.y + 4, Math.min(p.y, T.y + T.h - bh * C - 8)); }
+}
+function packTray(gk) { // xếp mảnh theo hàng trong khay, không chồng lên nhau
+  const T = GAME.tray, gap = C * gk, free = pieces.filter(p => p.gx == null).sort((a, b) => bbox(polyOf(b.type, b.r))[1] - bbox(polyOf(a.type, a.r))[1]); const rows = []; let row = null;
   for (const p of free) { const [bw, bh] = bbox(polyOf(p.type, p.r)), w = bw * C, h = bh * C; if (!row || row.w + gap + w > T.w - gap * 2) { row = { items: [], w: -gap, h: 0 }; rows.push(row); } row.items.push([p, w, h]); row.w += gap + w; row.h = Math.max(row.h, h); }
   const tot = rows.reduce((a, r) => a + r.h, 0) + gap * (rows.length - 1); if (tot > T.h - 12 - gap) return false;
   let y = T.y + (T.h - 7 - tot) / 2; for (const r of rows) { let x = T.x + (T.w - r.w) / 2; for (const [p, w, h] of r.items) { p.x = x; p.y = y + (r.h - h) / 2; x += w + gap; } y += r.h + gap; } return true;
